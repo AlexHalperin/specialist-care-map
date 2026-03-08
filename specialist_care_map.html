@@ -1,0 +1,1949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UK Specialist & Complex Care Market Map</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<style>
+  :root {
+    --navy: #0d1b2a;
+    --navy-mid: #1a2d44;
+    --navy-light: #243d5c;
+    --teal: #00b4d8;
+    --teal-light: #90e0ef;
+    --gold: #e8c547;
+    --gold-dim: #b89a30;
+    --red: #e63946;
+    --orange: #f4a261;
+    --green: #2a9d8f;
+    --grey: #8d99ae;
+    --white: #f8f9fa;
+    --card-bg: rgba(13, 27, 42, 0.97);
+    --border: rgba(0, 180, 216, 0.2);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Georgia', 'Times New Roman', serif;
+    background: var(--navy);
+    color: var(--white);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── HEADER ── */
+  #header {
+    background: var(--navy);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 1000;
+    flex-shrink: 0;
+  }
+
+  #header-left {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+  }
+
+  #header h1 {
+    font-size: 16px;
+    font-weight: normal;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--white);
+  }
+
+  #header h1 span {
+    color: var(--teal);
+  }
+
+  #header-sub {
+    font-size: 11px;
+    color: var(--grey);
+    letter-spacing: 0.05em;
+    font-family: 'Courier New', monospace;
+  }
+
+  #header-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  #record-count {
+    font-size: 11px;
+    color: var(--grey);
+    font-family: 'Courier New', monospace;
+  }
+
+  #record-count span {
+    color: var(--teal);
+    font-weight: bold;
+  }
+
+  /* ── LAYOUT ── */
+  #main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* ── SIDEBAR ── */
+  #sidebar {
+    width: 280px;
+    background: var(--navy-mid);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .sidebar-section {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar-section h3 {
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--grey);
+    margin-bottom: 10px;
+    font-family: 'Courier New', monospace;
+  }
+
+  /* ── SEARCH ── */
+  #search-box {
+    width: 100%;
+    background: var(--navy);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 7px 10px;
+    color: var(--white);
+    font-size: 12px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  #search-box:focus {
+    border-color: var(--teal);
+  }
+
+  #search-box::placeholder { color: var(--grey); }
+
+  /* ── FILTERS ── */
+  .filter-group {
+    margin-bottom: 10px;
+  }
+
+  .filter-group label {
+    font-size: 10px;
+    color: var(--grey);
+    display: block;
+    margin-bottom: 4px;
+    font-family: 'Courier New', monospace;
+  }
+
+  .filter-group select {
+    width: 100%;
+    background: var(--navy);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 6px 8px;
+    color: var(--white);
+    font-size: 11px;
+    font-family: inherit;
+    outline: none;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2300b4d8'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    padding-right: 24px;
+  }
+
+  .filter-group select:focus { border-color: var(--teal); }
+
+  /* ── SPECIALISM PILLS ── */
+  #specialism-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .spec-pill {
+    padding: 3px 8px;
+    border-radius: 2px;
+    font-size: 9px;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.15s;
+    font-family: 'Courier New', monospace;
+    text-transform: uppercase;
+    user-select: none;
+  }
+
+  .spec-pill.active {
+    border-color: currentColor;
+  }
+
+  .spec-pill:not(.active) {
+    opacity: 0.4;
+    background: var(--navy) !important;
+    color: var(--grey) !important;
+  }
+
+  /* ── LEGEND ── */
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 5px;
+    font-size: 11px;
+    color: var(--grey);
+  }
+
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* ── RESULTS LIST ── */
+  #results-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0;
+  }
+
+  #results-list::-webkit-scrollbar { width: 4px; }
+  #results-list::-webkit-scrollbar-track { background: var(--navy-mid); }
+  #results-list::-webkit-scrollbar-thumb { background: var(--navy-light); border-radius: 2px; }
+
+  .result-item {
+    padding: 10px 16px;
+    border-bottom: 1px solid rgba(0,180,216,0.08);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .result-item:hover { background: var(--navy-light); }
+
+  .result-item.selected {
+    background: rgba(0, 180, 216, 0.12);
+    border-left: 2px solid var(--teal);
+  }
+
+  .result-name {
+    font-size: 11px;
+    color: var(--white);
+    margin-bottom: 3px;
+    line-height: 1.3;
+  }
+
+  .result-meta {
+    font-size: 10px;
+    color: var(--grey);
+    font-family: 'Courier New', monospace;
+  }
+
+  .result-rating {
+    display: inline-block;
+    padding: 1px 5px;
+    border-radius: 2px;
+    font-size: 9px;
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+    letter-spacing: 0.05em;
+    margin-left: 4px;
+  }
+
+  /* ── MAP ── */
+  #map {
+    flex: 1;
+    z-index: 1;
+  }
+
+  /* ── POPUP CARD ── */
+  #popup-card {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 380px;
+    height: 100%;
+    background: var(--card-bg);
+    border-left: 1px solid var(--border);
+    z-index: 500;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: -8px 0 32px rgba(0,0,0,0.5);
+  }
+
+  #popup-card.visible {
+    display: flex;
+  }
+
+  #popup-header {
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--navy-mid);
+  }
+
+  #popup-close {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    background: none;
+    border: none;
+    color: var(--grey);
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
+    padding: 2px 6px;
+    border-radius: 2px;
+    transition: color 0.15s;
+  }
+
+  #popup-close:hover { color: var(--white); }
+
+  #popup-name {
+    font-size: 15px;
+    color: var(--white);
+    margin-bottom: 5px;
+    padding-right: 30px;
+    line-height: 1.3;
+  }
+
+  #popup-group-line {
+    font-size: 11px;
+    color: var(--teal);
+    font-family: 'Courier New', monospace;
+    margin-bottom: 8px;
+  }
+
+  #popup-specs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 6px;
+  }
+
+  .spec-tag {
+    padding: 2px 7px;
+    border-radius: 2px;
+    font-size: 9px;
+    font-family: 'Courier New', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  #popup-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 20px;
+  }
+
+  #popup-body::-webkit-scrollbar { width: 4px; }
+  #popup-body::-webkit-scrollbar-track { background: var(--card-bg); }
+  #popup-body::-webkit-scrollbar-thumb { background: var(--navy-light); }
+
+  .popup-section {
+    margin-bottom: 18px;
+  }
+
+  .popup-section-title {
+    font-size: 8px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--teal);
+    font-family: 'Courier New', monospace;
+    margin-bottom: 8px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid rgba(0,180,216,0.15);
+  }
+
+  .popup-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 6px;
+    gap: 10px;
+  }
+
+  .popup-label {
+    font-size: 10px;
+    color: var(--grey);
+    font-family: 'Courier New', monospace;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .popup-value {
+    font-size: 11px;
+    color: var(--white);
+    text-align: right;
+    line-height: 1.4;
+  }
+
+  .popup-value.highlight {
+    color: var(--gold);
+    font-weight: bold;
+  }
+
+  .popup-value.na {
+    color: var(--grey);
+    font-style: italic;
+    font-size: 10px;
+  }
+
+  .popup-notes {
+    font-size: 11px;
+    color: var(--grey);
+    line-height: 1.6;
+    font-style: italic;
+    padding: 10px;
+    background: rgba(255,255,255,0.03);
+    border-radius: 3px;
+    border-left: 2px solid var(--border);
+  }
+
+  .re-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 2px;
+    font-size: 9px;
+    font-family: 'Courier New', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .re-badge.split { background: rgba(232,197,71,0.15); color: var(--gold); border: 1px solid rgba(232,197,71,0.3); }
+  .re-badge.owned { background: rgba(42,157,143,0.15); color: var(--green); border: 1px solid rgba(42,157,143,0.3); }
+  .re-badge.tenanted { background: rgba(244,162,97,0.15); color: var(--orange); border: 1px solid rgba(244,162,97,0.3); }
+
+  .cqc-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    color: var(--teal);
+    font-family: 'Courier New', monospace;
+    text-decoration: none;
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    transition: all 0.15s;
+    margin-top: 4px;
+  }
+
+  .cqc-link:hover { background: rgba(0,180,216,0.1); border-color: var(--teal); }
+
+  /* ── LOAD CSV BUTTON ── */
+  #load-data-bar {
+    background: rgba(232, 197, 71, 0.08);
+    border-top: 1px solid rgba(232,197,71,0.2);
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  #load-data-bar p {
+    font-size: 10px;
+    color: var(--gold-dim);
+    font-family: 'Courier New', monospace;
+    line-height: 1.4;
+  }
+
+  #load-csv-btn {
+    background: var(--gold);
+    color: var(--navy);
+    border: none;
+    padding: 6px 12px;
+    font-size: 10px;
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 2px;
+    white-space: nowrap;
+    transition: opacity 0.15s;
+    flex-shrink: 0;
+  }
+
+  #load-csv-btn:hover { opacity: 0.85; }
+
+  #csv-input { display: none; }
+
+  /* ── LEAFLET OVERRIDES ── */
+  .leaflet-tile-pane { filter: brightness(0.7) saturate(0.5) hue-rotate(200deg); }
+
+  .custom-marker {
+    border-radius: 50%;
+    border: 2px solid;
+    box-shadow: 0 0 6px rgba(0,0,0,0.5);
+    transition: transform 0.15s;
+  }
+
+  .custom-marker:hover { transform: scale(1.3); }
+
+  .leaflet-popup-content-wrapper {
+    background: var(--navy-mid);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+  }
+
+  .leaflet-popup-tip { background: var(--navy-mid); }
+  .leaflet-popup-content { color: var(--white); font-size: 12px; margin: 10px 14px; }
+
+  /* ── RATING BADGES ── */
+  .rating-badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 2px;
+    font-size: 9px;
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .rating-Outstanding { background: rgba(42,157,143,0.2); color: #2a9d8f; border: 1px solid rgba(42,157,143,0.4); }
+  .rating-Good { background: rgba(0,180,216,0.15); color: var(--teal); border: 1px solid rgba(0,180,216,0.3); }
+  .rating-RI { background: rgba(244,162,97,0.2); color: var(--orange); border: 1px solid rgba(244,162,97,0.4); }
+  .rating-Inadequate { background: rgba(230,57,70,0.2); color: var(--red); border: 1px solid rgba(230,57,70,0.4); }
+  .rating-Unknown { background: rgba(141,153,174,0.15); color: var(--grey); border: 1px solid rgba(141,153,174,0.3); }
+
+  /* ── STREET VIEW ── */
+  #street-view-container {
+    width: 100%;
+    height: 160px;
+    background: var(--navy);
+    position: relative;
+    overflow: hidden;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  #street-view-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+
+  #street-view-img.loaded { opacity: 1; }
+
+  #street-view-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: var(--grey);
+    font-size: 10px;
+    font-family: 'Courier New', monospace;
+    background: var(--navy-mid);
+  }
+
+  #street-view-placeholder svg { opacity: 0.3; }
+
+  #street-view-badge {
+    position: absolute;
+    bottom: 6px;
+    right: 8px;
+    font-size: 8px;
+    font-family: 'Courier New', monospace;
+    color: rgba(255,255,255,0.5);
+    background: rgba(0,0,0,0.4);
+    padding: 2px 5px;
+    border-radius: 2px;
+    letter-spacing: 0.05em;
+  }
+
+  #street-view-no-key {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-family: 'Courier New', monospace;
+    color: var(--grey);
+    background: var(--navy-mid);
+    display: none;
+  }
+
+  /* ── COMPANIES HOUSE FIELDS ── */
+  .ch-badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 2px;
+    font-size: 9px;
+    font-family: 'Courier New', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    background: rgba(0,180,216,0.1);
+    color: var(--teal);
+    border: 1px solid rgba(0,180,216,0.25);
+  }
+
+  .ch-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    color: var(--teal);
+    font-family: 'Courier New', monospace;
+    text-decoration: none;
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    transition: all 0.15s;
+    margin-top: 4px;
+    margin-right: 6px;
+  }
+
+  .ch-link:hover { background: rgba(0,180,216,0.1); border-color: var(--teal); }
+
+  .charges-badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 2px;
+    font-size: 9px;
+    font-family: 'Courier New', monospace;
+    letter-spacing: 0.05em;
+  }
+
+  .charges-badge.has-charges { background: rgba(232,197,71,0.15); color: var(--gold); border: 1px solid rgba(232,197,71,0.3); }
+  .charges-badge.no-charges  { background: rgba(42,157,143,0.15);  color: var(--green); border: 1px solid rgba(42,157,143,0.3); }
+
+  /* ── BEDS SLIDER ── */
+  .beds-slider-wrap { padding: 4px 0 8px; }
+  .beds-slider-labels { display: flex; justify-content: space-between; font-size: 9px; color: var(--grey); margin-bottom: 4px; font-family: 'Courier New', monospace; }
+  input[type=range] {
+    -webkit-appearance: none; width: 100%; height: 3px;
+    background: var(--navy-light); border-radius: 2px; outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%;
+    background: var(--teal); cursor: pointer; border: 2px solid var(--navy);
+  }
+
+  /* ── REGION PILLS ── */
+  #region-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .region-pill {
+    padding: 3px 8px; font-size: 9px; font-family: 'Courier New', monospace;
+    border: 1px solid var(--border); border-radius: 2px; cursor: pointer;
+    color: var(--grey); background: var(--navy); transition: all 0.12s; user-select: none;
+  }
+  .region-pill.active { background: rgba(0,180,216,0.12); color: var(--teal); border-color: var(--teal); }
+
+  /* ── MAP CONTROLS (heatmap + cluster toggles) ── */
+  #map-controls {
+    position: absolute; top: 12px; right: 12px; z-index: 800;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .map-ctrl-btn {
+    padding: 6px 11px; font-size: 10px; font-family: 'Courier New', monospace;
+    background: var(--card-bg); border: 1px solid var(--border); color: var(--grey);
+    cursor: pointer; border-radius: 3px; letter-spacing: 0.05em;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .map-ctrl-btn.active { background: rgba(0,180,216,0.15); color: var(--teal); border-color: var(--teal); }
+  .map-ctrl-btn:hover { border-color: var(--teal); color: var(--teal-light); }
+
+  /* ── EXPORT BUTTONS ── */
+  #export-bar {
+    display: flex; gap: 6px; padding: 8px 12px;
+    border-top: 1px solid var(--border); flex-shrink: 0;
+  }
+  .export-btn {
+    flex: 1; padding: 6px 8px; font-size: 9px; font-family: 'Courier New', monospace;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    background: var(--navy); border: 1px solid var(--border);
+    color: var(--grey); cursor: pointer; border-radius: 2px; transition: all 0.15s;
+  }
+  .export-btn:hover { background: rgba(0,180,216,0.1); color: var(--teal); border-color: var(--teal); }
+
+  /* ── POPUP QUICK ACTIONS ── */
+  #popup-actions {
+    display: flex; gap: 6px; padding: 8px 14px;
+    border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    background: rgba(0,180,216,0.03); flex-shrink: 0;
+  }
+  .action-btn {
+    flex: 1; padding: 5px 6px; font-size: 9px; font-family: 'Courier New', monospace;
+    letter-spacing: 0.04em; border: 1px solid var(--border); border-radius: 2px;
+    background: var(--navy); color: var(--grey); cursor: pointer;
+    transition: all 0.15s; text-align: center; text-decoration: none;
+    display: inline-block;
+  }
+  .action-btn:hover { background: rgba(0,180,216,0.1); color: var(--teal); border-color: var(--teal); }
+  .action-btn.copied { color: var(--green); border-color: var(--green); }
+
+  /* ── CLUSTER OVERRIDE STYLES ── */
+  .marker-cluster-small, .marker-cluster-medium, .marker-cluster-large {
+    background-clip: padding-box; border-radius: 20px;
+  }
+  .marker-cluster-small { background-color: rgba(0,180,216,0.2); }
+  .marker-cluster-small div { background-color: rgba(0,180,216,0.55); }
+  .marker-cluster-medium { background-color: rgba(232,197,71,0.2); }
+  .marker-cluster-medium div { background-color: rgba(232,197,71,0.55); }
+  .marker-cluster-large { background-color: rgba(230,57,70,0.2); }
+  .marker-cluster-large div { background-color: rgba(230,57,70,0.55); }
+  .marker-cluster div {
+    width: 30px; height: 30px; margin-left: 5px; margin-top: 5px;
+    text-align: center; border-radius: 15px;
+    font-family: 'Courier New', monospace; font-size: 11px; font-weight: bold;
+    color: white; line-height: 30px;
+  }
+
+  /* ── UPLOAD PROGRESS ── */
+  #upload-status {
+    display: none;
+    padding: 8px 16px;
+    background: rgba(0,180,216,0.08);
+    border-top: 1px solid var(--border);
+    font-size: 10px;
+    color: var(--teal);
+    font-family: 'Courier New', monospace;
+    flex-shrink: 0;
+  }
+
+  /* ── COUNTRY TABS ── */
+  #country-tabs {
+    display: flex;
+    gap: 2px;
+    margin-bottom: 8px;
+  }
+
+  .country-tab {
+    flex: 1;
+    padding: 4px 6px;
+    font-size: 9px;
+    font-family: 'Courier New', monospace;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: var(--navy);
+    border: 1px solid var(--border);
+    color: var(--grey);
+    cursor: pointer;
+    text-align: center;
+    border-radius: 2px;
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .country-tab.active { background: rgba(0,180,216,0.15); color: var(--teal); border-color: var(--teal); }
+
+  /* ── NO RESULTS ── */
+  #no-results {
+    padding: 20px 16px;
+    text-align: center;
+    color: var(--grey);
+    font-size: 11px;
+    font-style: italic;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div id="header">
+  <div id="header-left">
+    <h1>UK <span>Specialist & Complex Care</span> Market Map</h1>
+    <div id="header-sub">CQC · Care Inspectorate · CIW — Regulated Services</div>
+  </div>
+  <div id="header-right">
+    <div id="record-count">Showing <span id="visible-count">0</span> of <span id="total-count">0</span> services</div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <!-- Search -->
+    <div class="sidebar-section">
+      <input type="text" id="search-box" placeholder="Search provider, group, location…"/>
+    </div>
+
+    <!-- Country filter -->
+    <div class="sidebar-section">
+      <h3>Geography</h3>
+      <div id="country-tabs">
+        <div class="country-tab active" data-country="all">All</div>
+        <div class="country-tab" data-country="England">England</div>
+        <div class="country-tab" data-country="Scotland">Scotland</div>
+        <div class="country-tab" data-country="Wales">Wales</div>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="sidebar-section">
+      <h3>Filters</h3>
+      <div class="filter-group">
+        <label>Service Type</label>
+        <select id="filter-type">
+          <option value="">All types</option>
+          <option value="Nursing home">Nursing home</option>
+          <option value="Residential home">Residential home</option>
+          <option value="Supported living">Supported living</option>
+          <option value="Mental health hospital">Mental health hospital</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Operating Group</label>
+        <select id="filter-group">
+          <option value="">All groups</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Financial Sponsor</label>
+        <select id="filter-sponsor">
+          <option value="">All (incl. NFP & independent)</option>
+          <option value="PE-backed">PE-backed only</option>
+          <option value="NFP">NFP / charitable</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>CQC / Regulator Rating</label>
+        <select id="filter-rating">
+          <option value="">All ratings</option>
+          <option value="Outstanding">Outstanding</option>
+          <option value="Good">Good</option>
+          <option value="Requires Improvement">Requires Improvement</option>
+          <option value="Inadequate">Inadequate</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Real Estate Structure</label>
+        <select id="filter-re">
+          <option value="">All structures</option>
+          <option value="OpCo/PropCo">OpCo / PropCo split</option>
+          <option value="Owner-occupied">Owner-occupied</option>
+          <option value="Tenanted">Tenanted (HA / RP)</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Beds / Capacity — min <span id="beds-val">Any</span></label>
+        <div class="beds-slider-wrap">
+          <div class="beds-slider-labels"><span>Any</span><span>20</span><span>50</span><span>100+</span></div>
+          <input type="range" id="filter-beds" min="0" max="100" step="5" value="0"/>
+        </div>
+      </div>
+    </div>
+
+    <!-- Region filter -->
+    <div class="sidebar-section">
+      <h3>Region</h3>
+      <div id="region-pills"></div>
+    </div>
+
+    <!-- Specialism pills -->
+    <div class="sidebar-section">
+      <h3>Specialism</h3>
+      <div id="specialism-pills"></div>
+    </div>
+
+    <!-- Legend -->
+    <div class="sidebar-section">
+      <h3>Map Legend</h3>
+      <div class="legend-item"><div class="legend-dot" style="background:#2a9d8f"></div> Outstanding</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#00b4d8"></div> Good</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#f4a261"></div> Requires Improvement</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#e63946"></div> Inadequate</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#8d99ae"></div> Not rated / Unknown</div>
+      <div style="margin-top:8px; font-size:10px; color:var(--grey);">
+        ● Residential/Nursing &nbsp; ◆ MH Hospital &nbsp; ▲ Supported Living
+      </div>
+    </div>
+
+    <!-- Results list -->
+    <div id="results-list"></div>
+    <div id="no-results">No services match your filters</div>
+
+    <!-- Export bar -->
+    <div id="export-bar">
+      <button class="export-btn" onclick="exportCSV()">⬇ CSV</button>
+      <button class="export-btn" onclick="exportPDF()">⬇ PDF</button>
+    </div>
+  </div>
+
+  <!-- MAP -->
+  <div id="map">
+    <div id="map-controls">
+      <button class="map-ctrl-btn active" id="btn-cluster" onclick="toggleClustering()">⬡ Cluster</button>
+      <button class="map-ctrl-btn" id="btn-heat" onclick="toggleHeatmap()">◉ Heatmap</button>
+    </div>
+  </div>
+
+  <!-- POPUP CARD -->
+  <div id="popup-card">
+    <!-- STREET VIEW IMAGE -->
+    <div id="street-view-container">
+      <div id="street-view-placeholder">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="12" cy="10" r="3"/><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+        </svg>
+        Street View
+      </div>
+      <img id="street-view-img" src="" alt="Street View"/>
+      <div id="street-view-badge">© Google Street View</div>
+      <div id="street-view-no-key">Add Google API key to enable Street View</div>
+    </div>
+    <div id="popup-header">
+      <button id="popup-close">×</button>
+      <div id="popup-name"></div>
+      <div id="popup-group-line"></div>
+      <div id="popup-specs"></div>
+    </div>
+    <!-- QUICK ACTIONS -->
+    <div id="popup-actions">
+      <button class="action-btn" id="btn-copy-addr" onclick="copyAddress()">⎘ Copy address</button>
+      <a class="action-btn" id="btn-gmaps" href="#" target="_blank">↗ Google Maps</a>
+      <a class="action-btn" id="btn-cqc-quick" href="#" target="_blank">↗ CQC profile</a>
+    </div>
+    <div id="popup-body"></div>
+  </div>
+
+</div>
+
+<!-- LOAD DATA BAR -->
+<div id="load-data-bar">
+  <p>📂 Load full CQC Care Directory CSV to populate all ~8,000+ specialist services</p>
+  <input type="file" id="csv-input" accept=".csv,.ods"/>
+  <button id="load-csv-btn" onclick="document.getElementById('csv-input').click()">Load CQC CSV</button>
+</div>
+
+<div id="upload-status"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// API KEYS — replace with your own
+// ═══════════════════════════════════════════════════════════════
+const GOOGLE_STREET_VIEW_KEY = 'YOUR_GOOGLE_API_KEY';  // ← paste your Google Cloud API key here
+// Companies House key is used server-side in the enrichment script only
+
+// ═══════════════════════════════════════════════════════════════
+// DATA — embedded sample (major groups). Replace/extend via CSV.
+// ═══════════════════════════════════════════════════════════════
+const SAMPLE_DATA = [{"name": "Exemplar Health Care - Wakefield", "lat": 53.6833, "lng": -1.4977, "provider": "Exemplar Health Care", "group": "Exemplar Health Care", "sponsor": "Ares Capital Management", "beds": 50, "cqc_rating": "Good", "specialisms": ["Learning disabilities", "Mental health", "Acquired brain injury", "Physical disabilities"], "service_type": "Nursing home", "address": "Wakefield, West Yorkshire", "postcode": "WF1", "region": "Yorkshire & Humberside", "country": "England", "revenue": null, "awf": null, "real_estate_structure": "OpCo/PropCo", "landlord": "Ares Capital (via PropCo)", "cqc_url": "https://www.cqc.org.uk", "last_inspection": "2024", "notes": "Exemplar is one of the UK\u2019s largest complex care providers. Ares Capital Management acquired in 2019. ~2,000 beds across England."}, {"name": "Exemplar Health Care - Sheffield", "lat": 53.3811, "lng": -1.4701, "provider": "Exemplar Health Care", "group": "Exemplar Health Care", "sponsor": "Ares Capital Management", "beds": 44, "cqc_rating": "Good", "specialisms": ["Acquired brain injury", "Physical disabilities", "Mental health"], "service_type": "Nursing home", "address": "Sheffield, South Yorkshire", "postcode": "S1", "region": "Yorkshire & Humberside", "country": "England", "revenue": null, "awf": null, "real_estate_structure": "OpCo/PropCo", "landlord": "Ares Capital (via PropCo)", "cqc_url": "https://www.cqc.org.uk", "last_inspection": "2024", "notes": "Exemplar specialist nursing. Complex ABI and physical disabilities."}, {"name": "Cygnet Hospital Harrogate", "lat": 53.9917, "lng": -1.5469, "provider": "Cygnet Health Care", "group": "Cygnet Health Care", "sponsor": "SHS Group (private, no external PE)", "beds": 80, "cqc_rating": "Requires Improvement", "specialisms": ["Mental health"], "service_type": "Mental health hospital", "address": "Harrogate, North Yorkshire", "postcode": "HG1", "region": "Yorkshire & Humberside", "country": "England", "revenue": null, "awf": null, "real_estate_structure": "Owner-occupied", "landlord": "N/A", "cqc_url": "https://www.cqc.org.uk", "last_inspection": "2024", "notes": "Cygnet is one of the UK\u2019s largest independent mental health providers with ~150 sites. Owned by SHS Group (Dutch family office)."}, {"name": "Cygnet Fountains", "lat": 53.7632, "lng": -1.5247, "provider": "Cygnet Health Care", "group": "Cygnet Health Care", "sponsor": "SHS Group (private, no external PE)", "beds": 72, "cqc_rating": "Good", "specialisms": ["Mental health", "Learning disabilities"], "service_type": "Mental health hospital", "address": "Birstall, West Yorkshire", "postcode": "WF17", "region": "Yorkshire & Humberside", "country": "England", "revenue": null, "awf": null, "real_estate_structure": "Owner-occupied", "landlord": "N/A", "cqc_url": "https://www.cqc.org.uk", "last_inspection": "2023", "notes": "Mental health and LD inpatient services."}, {"name": "Cygnet Hospital Bierley", "lat": 53.7739, "lng": -1.7592, "provider": "Cygnet Health Care", "group": "Cygnet Health Care", "sponsor": "SHS Group (private, no external PE)", "beds": 128, "cqc_rating": "Good", "specialisms": ["Mental health"], "service_type": "Mental health hospital", "address": "Bradford, West Yorkshire", "postcode": "BD4", "region": "Yorkshire & Humberside", "country": "England", "revenue": null, "awf": null, "real_estate_structure": "Owner-occupied", "landlord": "N/A", "cqc_url": "https://www.cqc.org.uk", "last_inspection": "2024", "notes": "One of Cygnet\u2019s larger MH hospital sites."}, {"name": "Priory Hospital Roehampton", "lat": 51.4535, "lng": -0.2353, "provider": "Priory Group", "group": "Priory Group", "sponsor": "Waterland Private Equity", "beds": 240, "cqc_rating": "Good", "specialisms": ["Mental health", "Eating disorders", "Substance misuse"], "service_type": "Mental health hospital", "address": "London", "postcode": "SW15", "region": "London", "country": "England", "revenue": null, "awf": null, "real_estate_structure": "Owner-occupied", "landlord": "N/A", "cqc_url": "https://www.cqc.org.uk", "last_inspection": "2024", "notes": "Priory\u2019s flagship London site. High-acuity MH, eating disorders, addiction. Waterland acquired Priory Group from Acadia Healthcare in 2021 for ~\u00a31.08bn."}, {"name": "Priory Hospital Bristol", "lat": 51.4545, "lng": -2.6287, "provider": "Priory Group", "group": "Priory Group", "sponsor": "Waterland Private Equity", "beds": 78, "cqc_rating": "Good", "specialisms": ["Mental health", "Substance misuse"], "service_type": "Mental health hospital", "address": "Bristol", "postcode": "BS9", "region": "South West", "country": "England", "revenue": null, "awf": null, "real_estate_structure": "Owner-occupied", "landlord": "N/A", "cqc_url": "https://www.cqc.org.uk", "last_inspection": "2023", "notes": "Inpatient mental health and addiction services."}, {"name": "Priory Hospital Glasgow", "lat": 55.8642, "lng": -4.2518, "provider": "Priory Group", "group": "Priory Group", "sponsor": "Waterland Private Equity", "beds": 32, "cqc_rating": null, "specialisms": ["Mental health", "Substance misuse"], "service_type": "Mental health hospital", "address": "Glasgow", "postcode": "G12", "region": "Scotland", "country": "Scotland", "revenue": null, "awf": null, "real_estate_structure": "Owner-occupied", "landlord": "N/A", "scotland_rating": "Good", "cqc_url": "https://www.careinspectorate.com", "last_inspection": "2023", "notes": "Scottish site \u2014 regulated by Care Inspectorate, not CQC."}, {"name": "Elysium - The Dunes", "lat": 53.3498, "lng": -2.8779, "provider": "Elysium Healthcare", "group": "Elysium Healthcare", "sponsor": "BC Partners", "beds": 60, "cqc_rating": "Good", "specialisms": ["Mental health", "Learning disabilities"], "service_type": "Mental health hospital", "address": "Southport, Merseyside", "postcode": "PR8", "region": "North West", "country": "England", "revenue": null, "awf": null, "real_estate_structure": "OpCo/PropCo", "landlord": "BC Partners (via PropCo)", "cqc_url": "https://www.cqc.org.uk", "last_inspection": "2024", "notes": "Elysium formed by BC Partners in 2016 via carve-out from Ramsay. ~75 sites across UK, primarily MH and LD. BC Partners exited to PAI Partners in 2024."}, {"name": "Elysium - Hereford", "lat": 52.0567, "lng": -2.716, "provider": "Elysium Healthcare", "group": "Elysium Healthcare", "sponsor": "PAI Partners (acquired from BC Partners 2024)", "beds": 56, "cqc_rating": "Good", "specialisms": ["Mental health", "PICU"], "service_type": "Mental health hospital", "address": "Hereford", "postcode": "HR1", "region": "West Midlands", "country": "England", "revenue": null, "awf": null, "real_estate_structure": "OpCo/PropCo", "landlord": "PAI Partners (via PropCo)", "cqc_url": "https://www.cqc.org.uk", "last_inspection": "2023", "notes": "PAI Partners acquired Elysium from BC Partners in 2024."}, {"name": "Voyage Care - Rugeley", "lat": 52.7582, "lng": -1.9347, "provider": "Voyage Care", "group": "Voyage Care", "sponsor": "Duke Street Capital", "beds": 36, "cqc_rating": "Good", "specialisms": ["Learning disabilities", "Physical disabilities", "Autism"], "service_type": "Residential home", "address": "Rugeley, Staffordshire", "postcode": "WS15", "region": "West Midlands", "country": "England", "revenue": null, "awf": null, "real_estate_structure": "Owner-occupied", "landlord": "N/A", "cqc_url": "https://www.cqc.org.uk", "last_inspection": "2024", "notes": "Voyage Care is one of UK\u2019s largest LD/complex care providers with ~350 services. Duke Street Capital have been the PE owner since 2012."}, {"name": "Voyage Care - Stoke-on-Trent", "lat": 53.0027, "lng": -2.1794, "provider": "Voyage Care", "group": "Voyage Care", "sponsor": "Duke Street Capital", "beds": 28, "cqc_rating": "Outstanding", "specialisms": ["Learning disabilities", "Autism", "Challenging behaviour"], "service_type": "Residential home", "address": "Stoke-on-Trent", "postcode": "ST4", "region": "West Midlands", "country": "England", "revenue": null, "awf": null, "real_estate_structure": "Owner-occupied", "landlord": "N/A", "cqc_url": "https://www.cqc.org.uk", "last_inspection": "2024", "notes": "Specialist LD/autism residential care."}, {"name": "Lifeways - Manchester Supported Living", "lat": 53.4808, "lng": -2.2426, "provider": "Lifeways Group", "group": "Lifeways Group", "sponsor": "Intermediate Capital Group (ICG)", "beds": null, "cqc_rating": "Good", "specialisms": ["Learning disabilities", "Mental health", "Physical disabilities", "Autism"], "service_type": "Supported living", "address": "Manchester", "postcode": "M1", "region": "North West", "country": "England", "revenue": null, "awf": null, "real_estate_structure": "Tenanted (housing association / RP)", "landlord": "Various Housing Associations", "cqc_url": "https://www.cqc.org.uk", "last_inspection": "2024", "notes": "Lifeways is UK\u2019s largest supported living provider. ICG acquired in 2019. Real estate typically held by housing associations/RPs with Lifeways as care provider."}, {"name": "Lifeways - Leeds Supported Living", "lat": 53.8008, "lng": -1.5491, "provider": "Lifeways Group", "group": "Lifeways Group", "sponsor": "Intermediate Capital Group (ICG)", "beds": null, "cqc_rating": "Good", "specialisms": ["Learning disabilities", "Autism", "Physical disabilities"], "service_type": "Supported living", "address": "Leeds, West Yorkshire", "postcode": "LS1", "region": "Yorkshire & Humberside", "country": "England", "revenue": null, "awf": null, "real_estate_structure": "Tenanted (housing association / RP)", "landlord": "Various Housing Associations", "cqc_url": "https://www.cqc.org.uk", "last_inspection": "2023", "notes": "Supported living for LD/autism adults."}, {"name": "Salutem Care - Gateshead", "lat": 54.9526, "lng": -1.6014, "provider": "Salutem Care and Education", "group": "Salutem Care and Education", "sponsor": "ISIS Equity Partners", "beds": 32, "cqc_rating": "Good", "specialisms": ["Learning disabilities", "Autism", "Challenging behaviour"], "service_type": "Residential home", "address": "Gateshead, Tyne and Wear", "postcode": "NE8", "region": "North East", "country": "England", "revenue": null, "awf": null, "real_estate_structure": "Owner-occupied", "landlord": "N/A", "cqc_url": "https://www.cqc.org.uk", "last_inspection": "2024", "notes": "Salutem is a significant LD/autism care and education provider. ~80 services across UK."}, {"name": "Care UK - Learning Disability Services, Birmingham", "lat": 52.4862, "lng": -1.8904, "provider": "Care UK", "group": "Care UK", "sponsor": "Bridgepoint", "beds": 24, "cqc_rating": "Good", "specialisms": ["Learning disabilities", "Mental health"], "service_type": "Residential home", "address": "Birmingham", "postcode": "B1", "region": "West Midlands", "country": "England", "revenue": null, "awf": null, "real_estate_structure": "Owner-occupied", "landlord": "N/A", "cqc_url": "https://www.cqc.org.uk", "last_inspection": "2023", "notes": "Care UK operates across multiple care sectors. Bridgepoint is the PE owner. Note: majority of Care UK portfolio is elderly \u2014 only specialist services shown here."}, {"name": "Avenues Group - Sittingbourne", "lat": 51.3415, "lng": 0.7362, "provider": "Avenues Group", "group": "Avenues Group", "sponsor": "N/A (charitable / not-for-profit)", "beds": 18, "cqc_rating": "Outstanding", "specialisms": ["Learning disabilities", "Autism", "Physical disabilities"], "service_type": "Residential home", "address": "Sittingbourne, Kent", "postcode": "ME10", "region": "South East", "country": "England", "revenue": null, "awf": null, "real_estate_structure": "Owner-occupied", "landlord": "N/A", "cqc_url": "https://www.cqc.org.uk", "last_inspection": "2024", "notes": "Avenues is a large not-for-profit LD/autism care provider, primarily in South East England."}, {"name": "St Andrew's Healthcare - Northampton", "lat": 52.2406, "lng": -0.8957, "provider": "St Andrew's Healthcare", "group": "St Andrew's Healthcare", "sponsor": "N/A (charitable)", "beds": 610, "cqc_rating": "Good", "specialisms": ["Mental health", "Learning disabilities", "Acquired brain injury", "PICU", "Forensic"], "service_type": "Mental health hospital", "address": "Northampton", "postcode": "NN1", "region": "East Midlands", "country": "England", "revenue": "c.\u00a3200m", "awf": null, "real_estate_structure": "Owner-occupied", "landlord": "N/A", "cqc_url": "https://www.cqc.org.uk", "last_inspection": "2024", "notes": "St Andrew\u2019s is one of the UK\u2019s largest specialist MH/LD providers. Charitable status. Flagship Northampton campus has 610+ beds. Also has sites in Birmingham, Nottingham, Essex."}, {"name": "St Andrew's Healthcare - Birmingham", "lat": 52.4749, "lng": -1.8923, "provider": "St Andrew's Healthcare", "group": "St Andrew's Healthcare", "sponsor": "N/A (charitable)", "beds": 116, "cqc_rating": "Good", "specialisms": ["Mental health", "Forensic", "Learning disabilities"], "service_type": "Mental health hospital", "address": "Birmingham", "postcode": "B23", "region": "West Midlands", "country": "England", "revenue": null, "awf": null, "real_estate_structure": "Owner-occupied", "landlord": "N/A", "cqc_url": "https://www.cqc.org.uk", "last_inspection": "2023", "notes": "Regional specialist MH hospital."}, {"name": "CareTech - Potters Bar", "lat": 51.6991, "lng": -0.1793, "provider": "CareTech Holdings", "group": "CareTech Holdings", "sponsor": "Sovereign Capital Partners (privatised 2021)", "beds": 40, "cqc_rating": "Good", "specialisms": ["Learning disabilities", "Autism", "Mental health"], "service_type": "Residential home", "address": "Potters Bar, Hertfordshire", "postcode": "EN6", "region": "South East", "country": "England", "revenue": null, "awf": null, "real_estate_structure": "Owner-occupied", "landlord": "N/A", "cqc_url": "https://www.cqc.org.uk", "last_inspection": "2024", "notes": "CareTech taken private by Sovereign Capital / management in 2021 at c.\u00a3870m EV. Large LD/MH/autism provider across UK."}, {"name": "Cambian Purbeck View", "lat": 50.6938, "lng": -2.017, "provider": "Cambian Group (CareTech)", "group": "CareTech Holdings", "sponsor": "Sovereign Capital Partners", "beds": 30, "cqc_rating": "Good", "specialisms": ["Autism", "Learning disabilities", "Challenging behaviour"], "service_type": "Residential home", "address": "Swanage, Dorset", "postcode": "BH19", "region": "South West", "country": "England", "revenue": null, "awf": null, "real_estate_structure": "Owner-occupied", "landlord": "N/A", "cqc_url": "https://www.cqc.org.uk", "last_inspection": "2023", "notes": "Cambian merged into CareTech in 2018. Specialist autism and LD services."}, {"name": "Autism Initiatives - Liverpool", "lat": 53.4084, "lng": -2.9916, "provider": "Autism Initiatives", "group": "Autism Initiatives", "sponsor": "N/A (charitable / employee-owned)", "beds": 22, "cqc_rating": "Good", "specialisms": ["Autism", "Learning disabilities"], "service_type": "Residential home", "address": "Liverpool, Merseyside", "postcode": "L1", "region": "North West", "country": "England", "revenue": null, "awf": null, "real_estate_structure": "Owner-occupied", "landlord": "N/A", "cqc_url": "https://www.cqc.org.uk", "last_inspection": "2024", "notes": "Autism Initiatives is a large charity providing autism-specific care and supported living across UK."}, {"name": "Turning Point - London Mental Health", "lat": 51.5074, "lng": -0.1278, "provider": "Turning Point", "group": "Turning Point", "sponsor": "N/A (social enterprise / not-for-profit)", "beds": null, "cqc_rating": "Good", "specialisms": ["Mental health", "Substance misuse"], "service_type": "Supported living", "address": "London", "postcode": "EC1", "region": "London", "country": "England", "revenue": null, "awf": null, "real_estate_structure": "Tenanted", "landlord": "Various", "cqc_url": "https://www.cqc.org.uk", "last_inspection": "2024", "notes": "Turning Point is a large social enterprise providing MH and substance misuse services."}, {"name": "NAS - Anderson School, Cheshire", "lat": 53.3838, "lng": -2.5962, "provider": "National Autistic Society", "group": "National Autistic Society", "sponsor": "N/A (charity)", "beds": 42, "cqc_rating": "Good", "specialisms": ["Autism", "Learning disabilities"], "service_type": "Residential home", "address": "Cheshire", "postcode": "WA14", "region": "North West", "country": "England", "revenue": null, "awf": null, "real_estate_structure": "Owner-occupied", "landlord": "N/A", "cqc_url": "https://www.cqc.org.uk", "last_inspection": "2023", "notes": "NAS operates specialist autism residential and day services across the UK."}, {"name": "Cygnet Hospital Edinburgh", "lat": 55.9533, "lng": -3.1883, "provider": "Cygnet Health Care", "group": "Cygnet Health Care", "sponsor": "SHS Group", "beds": 48, "cqc_rating": null, "scotland_rating": "Good", "specialisms": ["Mental health"], "service_type": "Mental health hospital", "address": "Edinburgh", "postcode": "EH3", "region": "Scotland", "country": "Scotland", "revenue": null, "awf": null, "real_estate_structure": "Owner-occupied", "landlord": "N/A", "cqc_url": "https://www.careinspectorate.com", "last_inspection": "2024", "notes": "Regulated by Care Inspectorate Scotland."}, {"name": "Elysium - Huntercombe Hospital Wales", "lat": 51.6489, "lng": -3.0232, "provider": "Elysium Healthcare", "group": "Elysium Healthcare", "sponsor": "PAI Partners", "beds": 80, "cqc_rating": null, "wales_rating": "Good", "specialisms": ["Mental health", "PICU", "Eating disorders"], "service_type": "Mental health hospital", "address": "Pontypridd, Wales", "postcode": "CF37", "region": "Wales", "country": "Wales", "revenue": null, "awf": null, "real_estate_structure": "Owner-occupied", "landlord": "N/A", "cqc_url": "https://www.ciw.wales.gov.uk", "last_inspection": "2024", "notes": "Regulated by Care Inspectorate Wales (CIW)."}, {"name": "Priory Hospital Roehampton - Sutton", "lat": 51.3757, "lng": -0.1961, "provider": "Priory Group", "group": "Priory Group", "sponsor": "Waterland Private Equity", "beds": 145, "cqc_rating": "Good", "specialisms": ["Mental health", "Eating disorders", "PICU"], "service_type": "Mental health hospital", "address": "Sutton, Surrey", "postcode": "SM2", "region": "London", "country": "England", "revenue": null, "awf": null, "real_estate_structure": "Owner-occupied", "landlord": "N/A", "cqc_url": "https://www.cqc.org.uk", "last_inspection": "2024", "notes": "Large inpatient MH/eating disorders facility."}, {"name": "HICA Group - Hull", "lat": 53.7457, "lng": -0.3367, "provider": "HICA Group", "group": "HICA Group", "sponsor": "N/A (not-for-profit)", "beds": 35, "cqc_rating": "Good", "specialisms": ["Learning disabilities", "Physical disabilities"], "service_type": "Residential home", "address": "Hull, East Yorkshire", "postcode": "HU1", "region": "Yorkshire & Humberside", "country": "England", "revenue": null, "awf": null, "real_estate_structure": "Owner-occupied", "landlord": "N/A", "cqc_url": "https://www.cqc.org.uk", "last_inspection": "2023", "notes": "HICA Group is a regional NFP care provider in Yorkshire."}];
+
+// ═══════════════════════════════════════════════════════════════
+// CONFIG
+// ═══════════════════════════════════════════════════════════════
+const SPECIALISM_COLOURS = {
+  'Learning disabilities': '#00b4d8',
+  'Mental health': '#9b5de5',
+  'Autism': '#f4a261',
+  'Physical disabilities': '#2a9d8f',
+  'Acquired brain injury': '#e63946',
+  'Substance misuse': '#f77f00',
+  'Eating disorders': '#e07a5f',
+  'PICU': '#c77dff',
+  'Forensic': '#6b4226',
+  'Challenging behaviour': '#fb8500',
+  'Sensory impairments': '#43aa8b',
+  'Dementia': '#adb5bd',
+};
+
+const RATING_COLOURS = {
+  'Outstanding': '#2a9d8f',
+  'Good': '#00b4d8',
+  'Requires Improvement': '#f4a261',
+  'RI': '#f4a261',
+  'Inadequate': '#e63946',
+};
+
+const PE_KEYWORDS = ['Capital', 'Partners', 'Equity', 'Fund', 'Ventures', 'Investment', 'Asset'];
+
+// ═══════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════
+let allData = [...SAMPLE_DATA];
+let filteredData = [];
+let markers = {};
+let selectedId = null;
+let activeSpecialisms = new Set();
+let activeRegions = new Set();
+let activeCountry = 'all';
+let map, markerLayer, clusterLayer, heatLayer;
+let clusteringEnabled = true;
+let heatmapEnabled = false;
+
+// ═══════════════════════════════════════════════════════════════
+// MAP INIT
+// ═══════════════════════════════════════════════════════════════
+function initMap() {
+  map = L.map('map', {
+    center: [54.0, -2.5],
+    zoom: 6,
+    zoomControl: true,
+  });
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap contributors | CQC Data © Open Government Licence',
+    maxZoom: 18,
+  }).addTo(map);
+
+  clusterLayer = L.markerClusterGroup({
+    maxClusterRadius: 50,
+    disableClusteringAtZoom: 12,
+    spiderfyOnMaxZoom: true,
+    showCoverageOnHover: false,
+    iconCreateFunction: function(cluster) {
+      const count = cluster.getChildCount();
+      let cls = count < 20 ? 'small' : count < 100 ? 'medium' : 'large';
+      return L.divIcon({
+        html: `<div><span>${count}</span></div>`,
+        className: `marker-cluster marker-cluster-${cls}`,
+        iconSize: L.point(40, 40),
+      });
+    },
+  });
+
+  markerLayer = L.layerGroup();
+  clusterLayer.addTo(map);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MARKER CREATION
+// ═══════════════════════════════════════════════════════════════
+function getRatingForRecord(d) {
+  if (d.country === 'Scotland') return d.scotland_rating || 'Unknown';
+  if (d.country === 'Wales') return d.wales_rating || 'Unknown';
+  return d.cqc_rating || 'Unknown';
+}
+
+function getMarkerColour(d) {
+  const r = getRatingForRecord(d);
+  return RATING_COLOURS[r] || '#8d99ae';
+}
+
+function getMarkerShape(d) {
+  // MH hospital = diamond, Supported living = triangle, else circle
+  if (d.service_type === 'Mental health hospital') return 'diamond';
+  if (d.service_type === 'Supported living') return 'triangle';
+  return 'circle';
+}
+
+function createMarkerIcon(d, selected = false) {
+  const colour = getMarkerColour(d);
+  const shape = getMarkerShape(d);
+  const size = selected ? 18 : 12;
+  const border = selected ? 3 : 2;
+
+  let svgContent;
+  if (shape === 'diamond') {
+    svgContent = `<rect x="3" y="3" width="14" height="14" rx="1" transform="rotate(45 10 10)" fill="${colour}" fill-opacity="0.85" stroke="${colour}" stroke-width="${border}"/>`;
+  } else if (shape === 'triangle') {
+    svgContent = `<polygon points="10,2 19,18 1,18" fill="${colour}" fill-opacity="0.85" stroke="${colour}" stroke-width="${border}"/>`;
+  } else {
+    svgContent = `<circle cx="10" cy="10" r="${size/2 - 1}" fill="${colour}" fill-opacity="0.85" stroke="${colour}" stroke-width="${border}"/>`;
+  }
+
+  const shadow = selected ? `<circle cx="10" cy="10" r="10" fill="${colour}" fill-opacity="0.2"/>` : '';
+
+  return L.divIcon({
+    html: `<svg width="20" height="20" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">${shadow}${svgContent}</svg>`,
+    className: '',
+    iconSize: [20, 20],
+    iconAnchor: [10, 10],
+    popupAnchor: [0, -12],
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER MARKERS — cluster + heatmap aware
+// ═══════════════════════════════════════════════════════════════
+function renderMarkers() {
+  clusterLayer.clearLayers();
+  markerLayer.clearLayers();
+  markers = {};
+
+  // Heatmap
+  if (heatLayer) { map.removeLayer(heatLayer); heatLayer = null; }
+  if (heatmapEnabled) {
+    const pts = filteredData
+      .filter(d => d.lat && d.lng)
+      .map(d => [d.lat, d.lng, 0.5]);
+    heatLayer = L.heatLayer(pts, { radius: 25, blur: 20, maxZoom: 12,
+      gradient: { 0.2: '#00b4d8', 0.5: '#e8c547', 1.0: '#e63946' }
+    }).addTo(map);
+  }
+
+  if (!heatmapEnabled) {
+    const activeLayer = clusteringEnabled ? clusterLayer : markerLayer;
+    if (!clusteringEnabled && !map.hasLayer(markerLayer)) markerLayer.addTo(map);
+
+    filteredData.forEach((d, i) => {
+      if (!d.lat || !d.lng) return;
+      const marker = L.marker([d.lat, d.lng], { icon: createMarkerIcon(d) });
+      marker.on('click', () => selectRecord(i));
+      marker.bindTooltip(
+        `<strong>${d.name}</strong><br/>${d.group} · ${d.beds ? d.beds + ' beds' : 'Supported Living'}`,
+        { direction: 'top', offset: [0, -8], className: 'leaflet-tooltip' }
+      );
+      activeLayer.addLayer(marker);
+      markers[i] = marker;
+    });
+
+    if (!clusteringEnabled && !map.hasLayer(markerLayer)) markerLayer.addTo(map);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TOGGLE CLUSTER / HEATMAP
+// ═══════════════════════════════════════════════════════════════
+function toggleClustering() {
+  clusteringEnabled = !clusteringEnabled;
+  heatmapEnabled = false;
+  document.getElementById('btn-cluster').classList.toggle('active', clusteringEnabled);
+  document.getElementById('btn-heat').classList.remove('active');
+  if (!clusteringEnabled && map.hasLayer(markerLayer)) { /* already on */ }
+  if (clusteringEnabled) {
+    map.removeLayer(markerLayer);
+    clusterLayer.addTo(map);
+  } else {
+    clusterLayer.clearLayers();
+    if (!map.hasLayer(markerLayer)) markerLayer.addTo(map);
+  }
+  renderMarkers();
+}
+
+function toggleHeatmap() {
+  heatmapEnabled = !heatmapEnabled;
+  clusteringEnabled = !heatmapEnabled;
+  document.getElementById('btn-heat').classList.toggle('active', heatmapEnabled);
+  document.getElementById('btn-cluster').classList.toggle('active', !heatmapEnabled);
+  renderMarkers();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RESULTS LIST
+// ═══════════════════════════════════════════════════════════════
+function renderResultsList() {
+  const list = document.getElementById('results-list');
+  const noResults = document.getElementById('no-results');
+
+  if (filteredData.length === 0) {
+    list.innerHTML = '';
+    noResults.style.display = 'block';
+    return;
+  }
+  noResults.style.display = 'none';
+
+  list.innerHTML = filteredData.map((d, i) => {
+    const rating = getRatingForRecord(d);
+    const ratingClass = rating.replace(' ', '');
+    const isSelected = selectedId === i;
+    const primarySpec = d.specialisms[0] || '';
+
+    return `<div class="result-item ${isSelected ? 'selected' : ''}" onclick="selectRecord(${i})">
+      <div class="result-name">${d.name}</div>
+      <div class="result-meta">
+        ${d.group} · ${d.region}
+        <span class="rating-badge rating-${ratingClass}">${rating}</span>
+      </div>
+      <div class="result-meta" style="color:var(--grey);margin-top:2px;">
+        ${primarySpec}${d.beds ? ' · ' + d.beds + ' beds' : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SELECT RECORD → SHOW POPUP CARD
+// ═══════════════════════════════════════════════════════════════
+function selectRecord(i) {
+  // Deselect previous
+  if (selectedId !== null && markers[selectedId]) {
+    markers[selectedId].setIcon(createMarkerIcon(filteredData[selectedId], false));
+  }
+
+  selectedId = i;
+  const d = filteredData[i];
+
+  // Update marker
+  if (markers[i]) {
+    markers[i].setIcon(createMarkerIcon(d, true));
+    map.panTo([d.lat, d.lng], { animate: true, duration: 0.5 });
+  }
+
+  // Update sidebar
+  document.querySelectorAll('.result-item').forEach((el, idx) => {
+    el.classList.toggle('selected', idx === i);
+  });
+
+  // Scroll result into view
+  const items = document.querySelectorAll('.result-item');
+  if (items[i]) items[i].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+
+  // Build popup card
+  buildPopupCard(d);
+  document.getElementById('popup-card').classList.add('visible');
+}
+
+function buildPopupCard(d) {
+  const rating = getRatingForRecord(d);
+  const ratingClass = rating.replace(/\s/g, '');
+  const regulatorLabel = d.country === 'Scotland' ? 'Care Inspectorate' : d.country === 'Wales' ? 'CIW' : 'CQC';
+
+  // ── Street View ────────────────────────────────────────────────
+  const svContainer  = document.getElementById('street-view-container');
+  const svImg        = document.getElementById('street-view-img');
+  const svPlaceholder = document.getElementById('street-view-placeholder');
+  const svNoKey      = document.getElementById('street-view-no-key');
+  const svBadge      = document.getElementById('street-view-badge');
+
+  svImg.classList.remove('loaded');
+  svPlaceholder.style.display = 'flex';
+  svNoKey.style.display = 'none';
+
+  if (!GOOGLE_STREET_VIEW_KEY || GOOGLE_STREET_VIEW_KEY === 'YOUR_GOOGLE_API_KEY') {
+    svNoKey.style.display = 'flex';
+    svPlaceholder.style.display = 'none';
+    svContainer.style.height = '36px';
+  } else {
+    svContainer.style.height = '160px';
+    const svUrl = `https://maps.googleapis.com/maps/api/streetview?size=760x320&location=${d.lat},${d.lng}&fov=90&pitch=5&key=${GOOGLE_STREET_VIEW_KEY}`;
+    svImg.onload = () => {
+      svPlaceholder.style.display = 'none';
+      svImg.classList.add('loaded');
+      svBadge.style.display = 'block';
+    };
+    svImg.onerror = () => {
+      svPlaceholder.style.display = 'flex';
+      svPlaceholder.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="opacity:0.3"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg><span style="font-size:9px">No street view available</span>`;
+      svBadge.style.display = 'none';
+    };
+    svImg.src = svUrl;
+  }
+
+  // ── Header ─────────────────────────────────────────────────────
+  document.getElementById('popup-name').textContent = d.name;
+  document.getElementById('popup-group-line').textContent =
+    `${d.provider}${d.group && d.group !== d.provider ? ' · ' + d.group : ''}`;
+
+  // ── Quick actions ──────────────────────────────────────────────
+  updatePopupActions(d);
+  // ── Specialism pills ───────────────────────────────────────────
+  document.getElementById('popup-specs').innerHTML = (d.specialisms || []).map(s => {
+    const col = SPECIALISM_COLOURS[s] || '#8d99ae';
+    return `<span class="spec-tag" style="background:${col}20;color:${col};border:1px solid ${col}50;">${s}</span>`;
+  }).join('');
+
+  // ── Body helpers ───────────────────────────────────────────────
+  const reStructure = d.real_estate_structure || 'Unknown';
+  let reBadgeClass = 'owned';
+  if (reStructure.toLowerCase().includes('opco') || reStructure.toLowerCase().includes('propco')) reBadgeClass = 'split';
+  else if (reStructure.toLowerCase().includes('tenanted') || reStructure.toLowerCase().includes('housing')) reBadgeClass = 'tenanted';
+
+  const isPE = d.sponsor && PE_KEYWORDS.some(k => d.sponsor.includes(k)) &&
+    !d.sponsor.includes('N/A') && !d.sponsor.includes('charitable') && !d.sponsor.includes('not-for-profit');
+
+  // Companies House derived fields
+  const chNumber    = d.ch_number    || null;
+  const chParent    = d.ch_parent    || null;
+  const chUltimate  = d.ch_ultimate  || null;
+  const chRevenue   = d.ch_revenue   || d.revenue || null;
+  const chEbitda    = d.ch_ebitda    || null;
+  const chEmployees = d.ch_employees || null;
+  const chCharges   = d.ch_charges;   // true/false/null
+  const chChargeholders = d.ch_chargeholders || null;
+  const chSic       = d.ch_sic       || null;
+  const chIncorp    = d.ch_incorporated || null;
+  const chAccounts  = d.ch_accounts_date || null;
+
+  const chUrl = chNumber
+    ? `https://find-and-update.company-information.service.gov.uk/company/${chNumber}`
+    : null;
+
+  document.getElementById('popup-body').innerHTML = `
+
+    <!-- ── SERVICE OVERVIEW ─────────────────────────────── -->
+    <div class="popup-section">
+      <div class="popup-section-title">Service Overview</div>
+      <div class="popup-row">
+        <span class="popup-label">Service type</span>
+        <span class="popup-value">${d.service_type || '—'}</span>
+      </div>
+      <div class="popup-row">
+        <span class="popup-label">Beds / capacity</span>
+        <span class="popup-value ${d.beds ? 'highlight' : 'na'}">${d.beds ? d.beds + ' beds' : 'Supported living'}</span>
+      </div>
+      <div class="popup-row">
+        <span class="popup-label">Address</span>
+        <span class="popup-value">${d.address || '—'}${d.postcode ? ', ' + d.postcode : ''}</span>
+      </div>
+      <div class="popup-row">
+        <span class="popup-label">Region</span>
+        <span class="popup-value">${d.region || '—'}</span>
+      </div>
+      <div class="popup-row">
+        <span class="popup-label">${regulatorLabel} rating</span>
+        <span class="popup-value"><span class="rating-badge rating-${ratingClass}">${rating}</span></span>
+      </div>
+      <div class="popup-row">
+        <span class="popup-label">Last inspection</span>
+        <span class="popup-value">${d.last_inspection || '—'}</span>
+      </div>
+    </div>
+
+    <!-- ── OWNERSHIP & GROUP STRUCTURE ──────────────────── -->
+    <div class="popup-section">
+      <div class="popup-section-title">Ownership & Group Structure</div>
+      <div class="popup-row">
+        <span class="popup-label">Registered provider</span>
+        <span class="popup-value">${d.provider || '—'}</span>
+      </div>
+      <div class="popup-row">
+        <span class="popup-label">Operating group</span>
+        <span class="popup-value">${d.group || '—'}</span>
+      </div>
+      ${chParent ? `<div class="popup-row">
+        <span class="popup-label">Immediate parent</span>
+        <span class="popup-value">${chParent}</span>
+      </div>` : ''}
+      ${chUltimate ? `<div class="popup-row">
+        <span class="popup-label">Ultimate owner (PSC)</span>
+        <span class="popup-value" style="color:var(--teal)">${chUltimate}</span>
+      </div>` : ''}
+      <div class="popup-row">
+        <span class="popup-label">Financial sponsor</span>
+        <span class="popup-value" style="${isPE ? 'color:var(--gold)' : ''}">${d.sponsor || '—'}</span>
+      </div>
+      ${isPE ? `<div class="popup-row">
+        <span class="popup-label">Sponsor type</span>
+        <span class="popup-value" style="color:var(--gold)">● PE-backed</span>
+      </div>` : ''}
+      ${chNumber ? `<div class="popup-row">
+        <span class="popup-label">Co. House number</span>
+        <span class="popup-value"><span class="ch-badge">${chNumber}</span></span>
+      </div>` : ''}
+      ${chSic ? `<div class="popup-row">
+        <span class="popup-label">SIC code</span>
+        <span class="popup-value">${chSic}</span>
+      </div>` : ''}
+      ${chIncorp ? `<div class="popup-row">
+        <span class="popup-label">Incorporated</span>
+        <span class="popup-value">${chIncorp}</span>
+      </div>` : ''}
+    </div>
+
+    <!-- ── REAL ESTATE ───────────────────────────────────── -->
+    <div class="popup-section">
+      <div class="popup-section-title">Real Estate Structure</div>
+      <div class="popup-row">
+        <span class="popup-label">Structure</span>
+        <span class="popup-value"><span class="re-badge ${reBadgeClass}">${reStructure}</span></span>
+      </div>
+      <div class="popup-row">
+        <span class="popup-label">Landlord / PropCo</span>
+        <span class="popup-value ${(!d.landlord || d.landlord === 'N/A') ? 'na' : ''}">${d.landlord || '—'}</span>
+      </div>
+      ${chCharges !== null && chCharges !== undefined ? `<div class="popup-row">
+        <span class="popup-label">Charges on title</span>
+        <span class="popup-value"><span class="charges-badge ${chCharges ? 'has-charges' : 'no-charges'}">${chCharges ? 'Charges registered' : 'No charges'}</span></span>
+      </div>` : ''}
+      ${chChargeholders ? `<div class="popup-row">
+        <span class="popup-label">Chargeholder(s)</span>
+        <span class="popup-value" style="color:var(--gold)">${chChargeholders}</span>
+      </div>` : ''}
+    </div>
+
+    <!-- ── FINANCIALS ────────────────────────────────────── -->
+    <div class="popup-section">
+      <div class="popup-section-title">Financials <span style="font-size:8px;color:var(--grey);font-weight:normal;margin-left:4px;">from Companies House accounts</span></div>
+      <div class="popup-row">
+        <span class="popup-label">Revenue (turnover)</span>
+        <span class="popup-value ${chRevenue ? 'highlight' : 'na'}">${chRevenue || 'Not available'}</span>
+      </div>
+      <div class="popup-row">
+        <span class="popup-label">EBITDA (approx.)</span>
+        <span class="popup-value ${chEbitda ? 'highlight' : 'na'}">${chEbitda || 'Not available'}</span>
+      </div>
+      <div class="popup-row">
+        <span class="popup-label">Employees (AWF proxy)</span>
+        <span class="popup-value ${chEmployees ? '' : 'na'}">${chEmployees || 'Not available'}</span>
+      </div>
+      ${chAccounts ? `<div class="popup-row">
+        <span class="popup-label">Accounts period end</span>
+        <span class="popup-value">${chAccounts}</span>
+      </div>` : ''}
+      <div style="font-size:9px;color:var(--grey);font-style:italic;margin-top:6px;font-family:'Courier New',monospace;line-height:1.5;">
+        Financials at operating entity level. Group-level figures may differ. Run enrichment script to populate.
+      </div>
+    </div>
+
+    <!-- ── NOTES ─────────────────────────────────────────── -->
+    ${d.notes ? `<div class="popup-section">
+      <div class="popup-section-title">Notes</div>
+      <div class="popup-notes">${d.notes}</div>
+    </div>` : ''}
+
+    <!-- ── EXTERNAL LINKS ────────────────────────────────── -->
+    <div class="popup-section">
+      <div class="popup-section-title">External Links</div>
+      <a class="cqc-link" href="${d.cqc_url || 'https://www.cqc.org.uk'}" target="_blank">↗ ${regulatorLabel}</a>
+      ${chUrl ? `<a class="ch-link" href="${chUrl}" target="_blank">↗ Companies House</a>` : ''}
+    </div>
+  `;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// FILTERING
+// ═══════════════════════════════════════════════════════════════
+function applyFilters() {
+  const search = document.getElementById('search-box').value.toLowerCase();
+  const typeFilter = document.getElementById('filter-type').value;
+  const groupFilter = document.getElementById('filter-group').value;
+  const sponsorFilter = document.getElementById('filter-sponsor').value;
+  const ratingFilter = document.getElementById('filter-rating').value;
+  const reFilter = document.getElementById('filter-re').value;
+  const bedsMin = parseInt(document.getElementById('filter-beds').value) || 0;
+
+  filteredData = allData.filter(d => {
+    // Country
+    if (activeCountry !== 'all' && d.country !== activeCountry) return false;
+
+    // Region
+    if (activeRegions.size > 0 && !activeRegions.has(d.region)) return false;
+
+    // Search
+    if (search) {
+      const searchable = [d.name, d.group, d.provider, d.sponsor, d.address, d.region, d.postcode, ...(d.specialisms || [])].join(' ').toLowerCase();
+      if (!searchable.includes(search)) return false;
+    }
+
+    // Service type
+    if (typeFilter && d.service_type !== typeFilter) return false;
+
+    // Group
+    if (groupFilter && d.group !== groupFilter) return false;
+
+    // Sponsor
+    if (sponsorFilter === 'PE-backed') {
+      if (!d.sponsor || d.sponsor.includes('N/A') || d.sponsor.includes('charitable') || d.sponsor.includes('not-for-profit')) return false;
+    } else if (sponsorFilter === 'NFP') {
+      if (d.sponsor && !d.sponsor.includes('N/A') && !d.sponsor.includes('charitable') && !d.sponsor.includes('not-for-profit')) return false;
+    }
+
+    // Rating
+    if (ratingFilter) {
+      const r = getRatingForRecord(d);
+      if (r !== ratingFilter) return false;
+    }
+
+    // Real estate
+    if (reFilter && d.real_estate_structure && !d.real_estate_structure.toLowerCase().includes(reFilter.toLowerCase())) return false;
+
+    // Beds
+    if (bedsMin > 0) {
+      if (!d.beds || d.beds < bedsMin) return false;
+    }
+
+    // Specialisms
+    if (activeSpecialisms.size > 0) {
+      const hasSpec = [...activeSpecialisms].some(s => (d.specialisms || []).includes(s));
+      if (!hasSpec) return false;
+    }
+
+    return true;
+  });
+
+  // Update counts
+  document.getElementById('visible-count').textContent = filteredData.length;
+  document.getElementById('total-count').textContent = allData.length;
+
+  // Re-render
+  if (selectedId !== null && selectedId >= filteredData.length) {
+    selectedId = null;
+    document.getElementById('popup-card').classList.remove('visible');
+  }
+
+  renderMarkers();
+  renderResultsList();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// REGION PILLS INIT
+// ═══════════════════════════════════════════════════════════════
+function initRegionPills() {
+  const regions = [...new Set(allData.map(d => d.region).filter(Boolean))].sort();
+  const container = document.getElementById('region-pills');
+  container.innerHTML = '';
+  regions.forEach(region => {
+    const pill = document.createElement('div');
+    pill.className = 'region-pill';
+    pill.textContent = region;
+    pill.addEventListener('click', () => {
+      if (activeRegions.has(region)) {
+        activeRegions.delete(region);
+        pill.classList.remove('active');
+      } else {
+        activeRegions.add(region);
+        pill.classList.add('active');
+      }
+      applyFilters();
+    });
+    container.appendChild(pill);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// EXPORT — CSV
+// ═══════════════════════════════════════════════════════════════
+function exportCSV() {
+  const cols = ['name','service_type','group','provider','sponsor','beds','cqc_rating',
+    'real_estate_structure','landlord','address','postcode','region','country',
+    'last_inspection','specialisms','cqc_url'];
+  const header = cols.join(',');
+  const rows = filteredData.map(d => cols.map(c => {
+    let v = c === 'specialisms' ? (d.specialisms || []).join('|') : (d[c] ?? '');
+    v = String(v).replace(/"/g, '""');
+    return `"${v}"`;
+  }).join(','));
+  const csv = [header, ...rows].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `specialist_care_export_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click(); URL.revokeObjectURL(url);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// EXPORT — PDF (print-optimised view)
+// ═══════════════════════════════════════════════════════════════
+function exportPDF() {
+  const rows = filteredData.map(d => `
+    <tr>
+      <td>${d.name}</td>
+      <td>${d.service_type || ''}</td>
+      <td>${d.group || ''}</td>
+      <td>${d.sponsor || ''}</td>
+      <td>${d.beds || 'SL'}</td>
+      <td>${getRatingForRecord(d)}</td>
+      <td>${d.real_estate_structure || ''}</td>
+      <td>${d.region || ''}</td>
+      <td>${(d.specialisms||[]).join(', ')}</td>
+    </tr>`).join('');
+  const win = window.open('', '_blank');
+  win.document.write(`<!DOCTYPE html><html><head>
+    <title>Specialist Care Market Map Export</title>
+    <style>
+      body { font-family: Arial, sans-serif; font-size: 9px; margin: 15mm; }
+      h2 { font-size: 13px; margin-bottom: 4px; }
+      p { font-size: 8px; color: #666; margin-bottom: 8px; }
+      table { width: 100%; border-collapse: collapse; }
+      th { background: #0d1b2a; color: white; padding: 4px 5px; text-align: left; font-size: 8px; }
+      td { padding: 3px 5px; border-bottom: 1px solid #eee; vertical-align: top; }
+      tr:nth-child(even) td { background: #f8f9fa; }
+      @media print { body { margin: 10mm; } }
+    </style>
+  </head><body>
+    <h2>UK Specialist & Complex Care — Market Map Export</h2>
+    <p>Showing ${filteredData.length} of ${allData.length} services · Exported ${new Date().toLocaleDateString('en-GB')} · CQC Data © Open Government Licence</p>
+    <table>
+      <thead><tr>
+        <th>Name</th><th>Type</th><th>Group</th><th>Sponsor</th>
+        <th>Beds</th><th>Rating</th><th>RE Structure</th><th>Region</th><th>Specialisms</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </body></html>`);
+  win.document.close();
+  setTimeout(() => win.print(), 500);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// POPUP QUICK ACTIONS
+// ═══════════════════════════════════════════════════════════════
+function copyAddress() {
+  const d = filteredData[selectedId];
+  if (!d) return;
+  const text = [d.name, d.address, d.postcode].filter(Boolean).join(', ');
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('btn-copy-addr');
+    btn.textContent = '✓ Copied';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '⎘ Copy address'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+function updatePopupActions(d) {
+  const gmaps = document.getElementById('btn-gmaps');
+  const cqcLink = document.getElementById('btn-cqc-quick');
+  const query = encodeURIComponent(`${d.name}, ${d.postcode}`);
+  gmaps.href = `https://www.google.com/maps/search/?api=1&query=${query}`;
+  cqcLink.href = d.cqc_url || 'https://www.cqc.org.uk';
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SPECIALISM PILLS INIT
+// ═══════════════════════════════════════════════════════════════
+function initSpecialismPills() {
+  const allSpecs = new Set();
+  allData.forEach(d => (d.specialisms || []).forEach(s => allSpecs.add(s)));
+
+  const container = document.getElementById('specialism-pills');
+  container.innerHTML = '';
+
+  [...allSpecs].sort().forEach(spec => {
+    const col = SPECIALISM_COLOURS[spec] || '#8d99ae';
+    const pill = document.createElement('div');
+    pill.className = 'spec-pill active';
+    pill.textContent = spec;
+    pill.style.background = col + '20';
+    pill.style.color = col;
+    pill.style.borderColor = col + '60';
+
+    pill.addEventListener('click', () => {
+      if (activeSpecialisms.has(spec)) {
+        activeSpecialisms.delete(spec);
+        pill.classList.remove('active');
+      } else {
+        activeSpecialisms.add(spec);
+        pill.classList.add('active');
+      }
+      applyFilters();
+    });
+
+    container.appendChild(pill);
+    activeSpecialisms.add(spec);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// GROUP DROPDOWN INIT
+// ═══════════════════════════════════════════════════════════════
+function populateGroupDropdown() {
+  const groups = [...new Set(allData.map(d => d.group).filter(Boolean))].sort();
+  const sel = document.getElementById('filter-group');
+  sel.innerHTML = '<option value="">All groups</option>';
+  groups.forEach(g => {
+    const opt = document.createElement('option');
+    opt.value = g;
+    opt.textContent = g;
+    sel.appendChild(opt);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CSV LOADING
+// ═══════════════════════════════════════════════════════════════
+function handleCSVLoad(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const status = document.getElementById('upload-status');
+  status.style.display = 'block';
+  status.textContent = `Processing ${file.name}…`;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const text = e.target.result;
+      const parsed = parseCQCCSV(text);
+
+      // Merge with existing, dedup by name+postcode
+      const existingKeys = new Set(allData.map(d => d.name + '_' + d.postcode));
+      let added = 0;
+      parsed.forEach(r => {
+        const key = r.name + '_' + r.postcode;
+        if (!existingKeys.has(key)) {
+          allData.push(r);
+          existingKeys.add(key);
+          added++;
+        }
+      });
+
+      status.textContent = `✓ Loaded ${added} new specialist services from ${file.name}. Total: ${allData.length} services.`;
+
+      initSpecialismPills();
+      initRegionPills();
+      populateGroupDropdown();
+      applyFilters();
+
+      setTimeout(() => { status.style.display = 'none'; }, 5000);
+    } catch(err) {
+      status.textContent = `Error processing file: ${err.message}`;
+      console.error(err);
+    }
+  };
+  reader.readAsText(file);
+}
+
+// ── CQC CSV PARSER ──────────────────────────────────────────────
+// CQC CSV columns (0-indexed):
+// 0: Name, 1: Also known as, 2: Address, 3: Postcode, 4: Phone,
+// 5: Website, 6: Service types, 7: Date of latest check,
+// 8: Specialisms/services, 9: Provider name, 10: Local authority,
+// 11: Region, 12: Location URL, 13: CQC Location ID, 14: CQC Provider ID
+
+const SPECIALIST_FILTERS = [
+  'learning disabilities', 'mental health', 'physical disabilit',
+  'acquired brain injury', 'substance misuse', 'autism',
+  'eating disorders', 'sensory impairments', 'challenging behaviour',
+  'picu', 'forensic'
+];
+
+const ELDERLY_ONLY_FILTERS = ['dementia', 'caring for adults over 65', 'old age'];
+
+const CARE_HOME_TYPES = ['nursing homes', 'residential homes', 'supported living', 'mental health hospital'];
+
+// Simple postcode → approx lat/lng (centroid of first sector)
+// In production: geocode via postcodes.io API
+const POSTCODE_CENTROIDS = {
+  'E': [51.52, -0.05], 'N': [51.56, -0.12], 'W': [51.51, -0.19], 'SW': [51.47, -0.18],
+  'SE': [51.47, -0.08], 'EC': [51.52, -0.09], 'WC': [51.52, -0.12],
+  'NW': [51.55, -0.17], 'EN': [51.69, -0.08], 'HA': [51.58, -0.33],
+  'B': [52.48, -1.89], 'M': [53.48, -2.24], 'L': [53.41, -2.99],
+  'S': [53.38, -1.47], 'LS': [53.80, -1.55], 'WF': [53.68, -1.50],
+  'HG': [53.99, -1.55], 'BD': [53.79, -1.76], 'YO': [53.96, -1.08],
+  'NG': [52.95, -1.15], 'LE': [52.64, -1.13], 'CV': [52.41, -1.51],
+  'OX': [51.75, -1.26], 'RG': [51.46, -0.97], 'GU': [51.24, -0.57],
+  'SO': [50.91, -1.40], 'PO': [50.82, -1.08], 'BN': [50.83, -0.14],
+  'CT': [51.28, 1.08], 'ME': [51.35, 0.53], 'TN': [51.13, 0.26],
+  'DA': [51.44, 0.22], 'BR': [51.41, 0.02], 'CR': [51.37, -0.10],
+  'SM': [51.38, -0.20], 'KT': [51.37, -0.29], 'TW': [51.45, -0.34],
+  'SL': [51.51, -0.60], 'HP': [51.73, -0.73], 'MK': [52.04, -0.76],
+  'NN': [52.24, -0.90], 'CV': [52.41, -1.51], 'WR': [52.19, -2.22],
+  'HR': [52.06, -2.72], 'GL': [51.87, -2.24], 'BS': [51.45, -2.58],
+  'BA': [51.38, -2.36], 'TA': [51.02, -3.10], 'EX': [50.72, -3.53],
+  'PL': [50.37, -4.14], 'TQ': [50.46, -3.70], 'TR': [50.26, -5.05],
+  'DT': [50.75, -2.43], 'SP': [51.07, -1.79], 'RH': [51.19, -0.19],
+  'SN': [51.56, -1.78], 'SY': [52.71, -2.75], 'TF': [52.68, -2.45],
+  'ST': [53.00, -2.18], 'DE': [52.92, -1.48], 'SK': [53.41, -2.16],
+  'WA': [53.39, -2.60], 'WN': [53.55, -2.63], 'BL': [53.57, -2.43],
+  'OL': [53.54, -2.12], 'HX': [53.72, -1.86], 'HD': [53.64, -1.78],
+  'HU': [53.75, -0.34], 'DN': [53.52, -1.13], 'LN': [53.23, -0.54],
+  'PE': [52.57, -0.24], 'CB': [52.21, 0.12], 'IP': [52.07, 1.16],
+  'CO': [51.89, 0.90], 'CM': [51.74, 0.47], 'SS': [51.57, 0.71],
+  'RM': [51.57, 0.18], 'IG': [51.57, 0.08], 'NR': [52.63, 1.30],
+  'NE': [54.97, -1.61], 'SR': [54.90, -1.38], 'DH': [54.78, -1.57],
+  'DL': [54.53, -1.55], 'TS': [54.57, -1.25], 'HG': [53.99, -1.55],
+  'YO': [53.96, -1.08], 'CA': [54.90, -2.94], 'LA': [54.05, -2.80],
+  'FY': [53.82, -3.05], 'PR': [53.76, -2.70], 'BB': [53.75, -2.48],
+  'EH': [55.95, -3.19], 'G': [55.86, -4.25], 'ML': [55.78, -3.99],
+  'FK': [56.08, -3.90], 'KY': [56.20, -3.15], 'DD': [56.46, -3.01],
+  'AB': [57.15, -2.11], 'IV': [57.47, -4.23], 'KW': [58.44, -3.10],
+  'PA': [55.85, -4.71], 'KA': [55.61, -4.50], 'DG': [55.08, -3.62],
+  'TD': [55.65, -2.77], 'CF': [51.48, -3.18], 'SA': [51.62, -3.94],
+  'NP': [51.59, -3.01], 'LL': [53.09, -3.83], 'SY': [52.71, -2.75],
+  'HR': [52.06, -2.72],
+};
+
+function postcodeToLatLng(postcode) {
+  if (!postcode) return [54.0, -2.5]; // UK centre fallback
+  const clean = postcode.trim().toUpperCase();
+  // Try 2-letter prefix first, then 1-letter
+  const prefixes = [clean.slice(0, 2), clean.slice(0, 1)];
+  for (const prefix of prefixes) {
+    if (POSTCODE_CENTROIDS[prefix]) {
+      const [lat, lng] = POSTCODE_CENTROIDS[prefix];
+      // Add slight jitter so overlapping pins are visible
+      return [lat + (Math.random() - 0.5) * 0.02, lng + (Math.random() - 0.5) * 0.02];
+    }
+  }
+  return [54.0 + (Math.random() - 0.5) * 0.5, -2.5 + (Math.random() - 0.5) * 0.5];
+}
+
+function isSpecialistService(specs, serviceTypes) {
+  const specLower = (specs || '').toLowerCase();
+  const typeLower = (serviceTypes || '').toLowerCase();
+
+  // Must be a care home type
+  const isCareHome = CARE_HOME_TYPES.some(t => typeLower.includes(t));
+  if (!isCareHome) return false;
+
+  // Must have at least one specialist specialism
+  const hasSpecialism = SPECIALIST_FILTERS.some(s => specLower.includes(s));
+  if (!hasSpecialism) return false;
+
+  // Exclude if ONLY elderly specialisms (no specialist flags)
+  const nonElderlySpecs = SPECIALIST_FILTERS.filter(s => specLower.includes(s));
+  if (nonElderlySpecs.length === 0) return false;
+
+  return true;
+}
+
+function parseCQCCSV(text) {
+  const lines = text.split('\n');
+  const results = [];
+
+  // Skip header rows (CQC file has 3 header rows + column row)
+  let dataStart = 0;
+  for (let i = 0; i < Math.min(10, lines.length); i++) {
+    if (lines[i].includes('Name') && lines[i].includes('Postcode') && lines[i].includes('Provider name')) {
+      dataStart = i + 1;
+      break;
+    }
+  }
+
+  for (let i = dataStart; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+
+    // Parse CSV with quoted fields
+    const cols = parseCSVLine(line);
+    if (cols.length < 12) continue;
+
+    const name = cols[0] || '';
+    const address = cols[2] || '';
+    const postcode = cols[3] || '';
+    const serviceTypes = cols[6] || '';
+    const specs = cols[8] || '';
+    const provider = cols[9] || '';
+    const region = cols[11] || '';
+    const cqcUrl = cols[12] || '';
+
+    if (!name || !postcode) continue;
+    if (!isSpecialistService(specs, serviceTypes)) continue;
+
+    const [lat, lng] = postcodeToLatLng(postcode);
+
+    // Parse specialisms
+    const specialisms = specs.split('|')
+      .map(s => s.trim())
+      .filter(s => SPECIALIST_FILTERS.some(f => s.toLowerCase().includes(f)))
+      .filter(s => !s.toLowerCase().includes('dementia') && !s.toLowerCase().includes('over 65'));
+
+    // Map service type
+    let serviceType = 'Residential home';
+    if (serviceTypes.toLowerCase().includes('nursing')) serviceType = 'Nursing home';
+    else if (serviceTypes.toLowerCase().includes('supported living')) serviceType = 'Supported living';
+    else if (serviceTypes.toLowerCase().includes('mental health')) serviceType = 'Mental health hospital';
+
+    results.push({
+      name, lat, lng,
+      provider,
+      group: provider, // CQC doesn't give group; enrich manually for major groups
+      sponsor: null,
+      beds: null,
+      cqc_rating: null, // Not in basic directory; use "care directory with ratings" file
+      specialisms,
+      service_type: serviceType,
+      address,
+      postcode,
+      region,
+      country: 'England',
+      revenue: null,
+      awf: null,
+      real_estate_structure: null,
+      landlord: null,
+      cqc_url: cqcUrl || 'https://www.cqc.org.uk',
+      last_inspection: null,
+      notes: `Imported from CQC Care Directory. Specialist specialisms: ${specialisms.join(', ')}.`
+    });
+  }
+
+  return results;
+}
+
+function parseCSVLine(line) {
+  const result = [];
+  let current = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"') {
+      inQuotes = !inQuotes;
+    } else if (c === ',' && !inQuotes) {
+      result.push(current.trim());
+      current = '';
+    } else {
+      current += c;
+    }
+  }
+  result.push(current.trim());
+  return result;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// EVENT LISTENERS
+// ═══════════════════════════════════════════════════════════════
+function initEventListeners() {
+  document.getElementById('search-box').addEventListener('input', applyFilters);
+  document.getElementById('filter-type').addEventListener('change', applyFilters);
+  document.getElementById('filter-group').addEventListener('change', applyFilters);
+  document.getElementById('filter-sponsor').addEventListener('change', applyFilters);
+  document.getElementById('filter-rating').addEventListener('change', applyFilters);
+  document.getElementById('filter-re').addEventListener('change', applyFilters);
+
+  // Beds slider
+  const bedsSlider = document.getElementById('filter-beds');
+  const bedsVal = document.getElementById('beds-val');
+  bedsSlider.addEventListener('input', () => {
+    const v = parseInt(bedsSlider.value);
+    bedsVal.textContent = v === 0 ? 'Any' : v === 100 ? '100+' : v + '+';
+    applyFilters();
+  });
+
+  document.getElementById('popup-close').addEventListener('click', () => {
+    document.getElementById('popup-card').classList.remove('visible');
+    if (selectedId !== null && markers[selectedId]) {
+      markers[selectedId].setIcon(createMarkerIcon(filteredData[selectedId], false));
+    }
+    selectedId = null;
+    document.querySelectorAll('.result-item').forEach(el => el.classList.remove('selected'));
+  });
+
+  document.querySelectorAll('.country-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.country-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      activeCountry = tab.dataset.country;
+      applyFilters();
+    });
+  });
+
+  document.getElementById('csv-input').addEventListener('change', handleCSVLoad);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  initMap();
+  initSpecialismPills();
+  initRegionPills();
+  populateGroupDropdown();
+  initEventListeners();
+  applyFilters(); // Initial render
+});
+</script>
+</body>
+</html>
